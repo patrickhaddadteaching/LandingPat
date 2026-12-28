@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Templates</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#e9edf2, #12161c); --panel: light-dark(#fff, #1a2029);
+    --ink: light-dark(#17202b, #e6ebf2); --muted: light-dark(#566274, #98a5b7);
+    --line: light-dark(#d3dae3, #2d3643); --button: light-dark(#17202b, #e6ebf2); --on-button: light-dark(#fff, #12161c);
+    --danger: light-dark(#a3261b, #ff9a8d);
+    --text: light-dark(#0b57b0, #86b8ff); --text-bg: light-dark(#dfecfd, #1c3352);
+    --url: light-dark(#7a2ba8, #d9a2f7); --url-bg: light-dark(#f2e3fb, #3b2350);
+    --color: light-dark(#97450a, #ffb27a); --color-bg: light-dark(#fdeadb, #482a14);
+    --section: light-dark(#17695a, #77d3bf); --section-bg: light-dark(#dcf3ee, #173c35);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) / 13rem minmax(0, 1fr) minmax(0, 1fr);
+         gap: .75rem; padding: .75rem; background: var(--bg); color: var(--ink); font: .9375rem/1.45 system-ui, sans-serif; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; }
+  h1 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+  h2 { margin: 0; font-size: .875rem; font-weight: 600; }
+  #status { flex: 1; margin-left: .5rem; color: var(--muted); }
+  #status.error { color: var(--danger); }
+  button, input, select { font: inherit; color: inherit; }
+  button { padding: .4rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--button); color: var(--on-button); border-color: var(--button); }
+  button.danger { color: var(--danger); }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  input, select { width: 100%; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--bg); }
+  .panel { min-height: 0; display: flex; flex-direction: column; border-radius: .6rem; background: var(--panel); overflow: hidden; }
+  .column { min-height: 0; display: grid; gap: .75rem; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border-bottom: 1px solid var(--line); }
+  nav { padding: .5rem; overflow-y: auto; }
+  nav button { display: block; width: 100%; margin-bottom: .15rem; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  nav button:hover { background: var(--bg); }
+  nav button[aria-current] { background: var(--text-bg); color: var(--text); font-weight: 600; }
+  #new { margin: .5rem; }
+  #scroller { flex: 1; min-height: 0; overflow: auto; }
+  #stack { position: relative; min-height: 100%; }
+  #highlight, #editor { margin: 0; padding: .8rem; border: 0; font: .8125rem/1.6 var(--mono); tab-size: 2;
+         white-space: pre-wrap; overflow-wrap: anywhere; letter-spacing: 0; }
+  #editor { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden; background: none;
+         color: transparent; caret-color: var(--ink); }
+  #editor:focus { outline: none; }
+  #scroller:focus-within { box-shadow: inset 0 0 0 2px var(--text); }
+  #highlight span { border-radius: .2rem; }
+  .text { color: var(--text); background: var(--text-bg); } .url { color: var(--url); background: var(--url-bg); }
+  .color { color: var(--color); background: var(--color-bg); } .section { color: var(--section); background: var(--section-bg); }
+  #fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .7rem; padding: .8rem; overflow-y: auto; }
+  #fields label { display: block; margin-bottom: .25rem; }
+  #fields code { padding: .1rem .35rem; border-radius: .25rem; font: .8125rem var(--mono); }
+  .swatch { display: flex; gap: .4rem; }
+  .swatch [type=color] { flex: none; width: 2.4rem; height: auto; padding: .15rem; }
+  iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+  #command { margin: 0; padding: .8rem; max-height: 9rem; overflow: auto; font: .8125rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #result { padding: 0 .8rem .8rem; overflow-wrap: anywhere; }
+  a { color: var(--text); }
+  .actions { display: flex; gap: .5rem; }
+  .hint { color: var(--muted); font-size: .8125rem; margin: 0; }
+  dialog { width: min(24rem, 90vw); padding: 1.25rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); color: var(--ink); }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  dialog form { display: grid; gap: .9rem; } dialog h2 { font-size: 1.125rem; } dialog .actions { justify-content: flex-end; }
+  #new-error { color: var(--danger); margin: 0; }
+  @media (max-width: 60rem) {
+    body { height: auto; display: flex; flex-direction: column; }
+    header { flex-wrap: wrap; } #status { flex-basis: 100%; order: 1; margin: 0; }
+    .column { display: flex; flex-direction: column; }
+    #scroller { flex: none; height: 24rem; } iframe { flex: none; height: 28rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Templates</h1>
+  <span id="status" role="status"></span>
+  <button id="delete" class="danger" disabled>Delete</button>
+  <button id="save" class="primary" disabled>Save</button>
+</header>
+
+<section class="panel" aria-label="Templates">
+  <button id="new">New template</button>
+  <nav id="list" aria-label="Templates"></nav>
+</section>
+
+<div class="column" style="grid-template-rows: minmax(0, 3fr) minmax(0, 2fr)">
+  <section class="panel">
+    <div class="bar"><h2 id="editor-label">HTML</h2><p class="hint">{{name}} inserts a variable</p></div>
+    <div id="scroller"><div id="stack">
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="editor" aria-labelledby="editor-label" spellcheck="false" autocapitalize="off" disabled></textarea>
+    </div></div>
+  </section>
+  <section class="panel">
+    <div class="bar"><h2>Variables</h2><p class="hint">Test values, not saved with the template</p></div>
+    <div id="fields"></div>
+  </section>
+</div>
+
+<div class="column" style="grid-template-rows: minmax(0, 1fr) auto">
+  <section class="panel">
+    <div class="bar"><h2>Preview</h2></div>
+    <iframe id="preview" title="Template preview" sandbox></iframe>
+  </section>
+  <section class="panel">
+    <div class="bar"><h2>curl command</h2>
+      <div class="actions"><button id="copy" disabled>Copy</button><button id="create" disabled>Create page</button></div></div>
+    <pre id="command"></pre>
+    <div id="result" hidden>Page created: <a id="link" target="_blank" rel="noopener"></a></div>
+  </section>
+</div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="new-form">
+    <h2 id="dialog-title">New template</h2>
+    <label>Name <input id="new-name" required maxlength="100" pattern="[A-Za-z0-9_\-]+" autocomplete="off"
+      title="Letters without accents, digits, - and _"></label>
+    <label>Start from <select id="new-source"></select></label>
+    <p id="new-error" role="alert" hidden></p>
+    <div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary">Create template</button></div>
+  </form>
+</dialog>
+
+<script nonce="__NONCE__">
+const NEEDS_KEY = __NEEDS_KEY__;
+const $ = (id) => document.getElementById(id);
+const editor = $('editor');
+const BLANK = `<!DOCTYPE html>
+<html lang="{{lang|en}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title|Welcome}}</title>
+</head>
+<body>
+  <h1>{{title|Welcome}}</h1>
+</body>
+</html>
+`;
+const values = {};        // test values, kept when switching template
+let current = null;       // { name, content, version } as last saved
+let fields = [];
+let names = [];
+let previewRun = 0;
+let timer;
+
+async function api(method, path, body) {
+  const res = await fetch(location.origin + path, {
+    method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text);
+  return JSON.parse(text);
+}
+const templatePath = (name) => '/admin/api/templates/' + encodeURIComponent(name);
+const isDirty = () => current !== null && editor.value !== current.content;
+const mayLeave = () => !isDirty() || confirm(`Discard your unsaved changes to "${current.name}"?`);
+
+function say(message, isError = false) {
+  $('status').textContent = message;
+  $('status').classList.toggle('error', isError);
+}
+const guard = (fn) => async (...args) => {
+  try { await fn(...args); } catch (err) { say(err.message, true); }
+};
+
+function highlight() {
+  const parts = [];
+  let end = 0;
+  for (const m of editor.value.matchAll(/{{(?:([#/])|(url|color):)?\w+(?:\|[^}]*)?}}/g)) {
+    const tag = document.createElement('span');
+    tag.className = m[1] ? 'section' : m[2] || 'text';
+    tag.textContent = m[0];
+    parts.push(editor.value.slice(end, m.index), tag);
+    end = m.index + m[0].length;
+  }
+  $('highlight').replaceChildren(...parts, editor.value.slice(end) + '\n');
+}
+
+function updateState() {
+  const dirty = isDirty();
+  $('save').disabled = !dirty;
+  $('delete').disabled = $('copy').disabled = editor.disabled = !current;
+  $('create').disabled = !current || dirty;
+  $('create').title = dirty ? 'Save the template first' : '';
+  if (dirty) say('Unsaved changes');
+}
+
+function updateCommand() {
+  if (!current) { $('command').textContent = ''; return; }
+  const encode = (s) => encodeURIComponent(s).replace(/'/g, '%27');
+  const query = Object.entries(usedValues()).map(([k, v]) => `${k}=${encode(v)}`).join('&');
+  const url = `${location.origin}/${current.name}`;
+  const key = NEEDS_KEY ? ' -H "X-API-Key: $API_KEY"' : '';
+  $('command').textContent = (query ? `curl '${url}?${query}'` : `curl -X POST '${url}'`) + key;
+}
+const usedValues = () => Object.fromEntries(fields.filter((f) => values[f.name]).map((f) => [f.name, values[f.name]]));
+
+function showFields(next) {
+  if (JSON.stringify(next) === JSON.stringify(fields)) return;
+  fields = next;
+  $('fields').replaceChildren(...fields.map((field) => {
+    const row = document.createElement('div');
+    const label = document.createElement('label');
+    const name = document.createElement('code');
+    const input = document.createElement('input');
+    name.textContent = field.name;
+    name.className = field.type;
+    label.append(name);
+    label.htmlFor = input.id = 'field-' + field.name;
+    input.placeholder = field.default;
+    input.value = values[field.name] ?? '';
+    input.oninput = () => { values[field.name] = input.value; $('result').hidden = true; updateCommand(); schedulePreview(); };
+    row.append(label);
+    if (field.type === 'color') {
+      const picker = document.createElement('input');
+      const start = input.value || field.default;
+      picker.type = 'color';
+      picker.setAttribute('aria-label', `Pick ${field.name}`);
+      if (/^#[0-9a-f]{6}$/i.test(start)) picker.value = start;
+      picker.oninput = () => { input.value = picker.value; input.oninput(); };
+      input.addEventListener('input', () => { if (/^#[0-9a-f]{6}$/i.test(input.value)) picker.value = input.value; });
+      const pair = document.createElement('div');
+      pair.className = 'swatch';
+      pair.append(picker, input);
+      row.append(pair);
+    } else row.append(input);
+    return row;
+  }));
+}
+
+const preview = guard(async () => {
+  const run = ++previewRun;
+  const result = await api('POST', '/admin/api/preview', { content: editor.value, variables: values });
+  if (run !== previewRun) return;   // a newer preview is on its way
+  $('preview').srcdoc = result.html;
+  showFields(result.fields);
+  updateCommand();
+});
+function schedulePreview() { clearTimeout(timer); timer = setTimeout(preview, 200); }
+
+function showList() {
+  $('list').replaceChildren(...names.map((name) => {
+    const button = document.createElement('button');
+    button.textContent = name;
+    if (name === current?.name) button.setAttribute('aria-current', 'true');
+    button.onclick = guard(async () => { if (name !== current?.name && mayLeave()) await open(name); });
+    return button;
+  }));
+}
+
+function show(template) {
+  current = template;
+  clearTimeout(timer);
+  editor.value = template?.content ?? '';
+  $('title').textContent = template?.name ?? 'Templates';
+  $('result').hidden = true;
+  $('scroller').scrollTop = 0;
+  say(template ? '' : 'No template yet. Create one to start.');
+  highlight(); showList(); updateState(); updateCommand();
+  return preview();
+}
+const open = async (name) => show(await api('GET', templatePath(name)));
+
+const save = guard(async () => {
+  if (!isDirty()) return;
+  const { name, version } = current;
+  const content = editor.value;
+  $('save').disabled = true;
+  try {
+    const saved = await api('PUT', templatePath(name), { content, base: version });
+    if (current.name === name) current = saved;
+    say('Saved');
+  } finally { $('save').disabled = !isDirty(); $('create').disabled = isDirty(); }
+});
+
+editor.oninput = () => { say(''); $('result').hidden = true; highlight(); updateState(); schedulePreview(); };
+$('save').onclick = save;
+addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+});
+addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
+
+$('delete').onclick = guard(async () => {
+  const { name } = current;
+  const note = name === 'landing' ? '\n\nIt is the default template: calls without a template name will stop working.' : '';
+  if (!confirm(`Delete "${name}"? This cannot be undone. Pages already created keep working.${note}`)) return;
+  await api('DELETE', templatePath(name));
+  names = names.filter((n) => n !== name);
+  if (names.length) await open(names[0]); else await show(null);
+  say(`Deleted "${name}"`);
+});
+
+$('new').onclick = () => {
+  if (!mayLeave()) return;
+  $('new-source').replaceChildren(new Option('Blank page', ''), ...names.map((n) => new Option(`Copy of ${n}`, n)));
+  $('new-name').value = '';
+  $('new-error').hidden = true;
+  $('dialog').showModal();
+};
+$('cancel').onclick = () => $('dialog').close();
+$('new-form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const name = $('new-name').value;
+    const source = $('new-source').value;
+    const content = source ? (await api('GET', templatePath(source))).content : BLANK;
+    const created = await api('PUT', templatePath(name), { content, base: null });
+    names = [...names, name].sort();
+    $('dialog').close();
+    await show(created);
+    say(`Created "${name}"`);
+  } catch (err) {
+    $('new-error').textContent = err.message;
+    $('new-error').hidden = false;
+  }
+};
+
+$('copy').onclick = guard(async () => { await navigator.clipboard.writeText($('command').textContent); say('Command copied'); });
+$('create').onclick = guard(async () => {
+  const { url } = await api('PUT', '/admin/api/pages/' + current.name, usedValues());
+  $('link').textContent = $('link').href = url;
+  $('result').hidden = false;
+});
+
+guard(async () => {
+  names = await api('GET', '/admin/api/templates');
+  if (names.length) await open(names.includes('landing') ? 'landing' : names[0]); else await show(null);
+})();
+</script>
+</body>
+</html>
